@@ -101,17 +101,37 @@ def _block_ip_wazuh(srcip: str, agent_id: str) -> bool:
         if not token:
             return False
 
+        if not agent_id or agent_id == '000':
+            agent_id = '001'
+
         block_resp = requests.put(
             f'{WAZUH_API_URL}/active-response?agents_list={agent_id}',
             headers={'Authorization': f'Bearer {token}'},
             json={
-                'command'  : 'firewall-drop0',
-                'arguments': ['-', 'null', '0', 'srcip', srcip]
+                'command': '!firewall-drop',
+                'alert'  : {'data': {'srcip': srcip}}
             },
             verify=False,
             timeout=5
         )
-        return block_resp.status_code == 200
+
+        body    = block_resp.json()
+        data    = body.get('data', {})
+        success = (
+            block_resp.status_code == 200
+            and body.get('error') == 0
+            and data.get('total_affected_items', 0) > 0
+        )
+
+        if not success:
+            failed_items = data.get('failed_items', [])
+            wazuh_error = (
+                failed_items[0].get('error', {}).get('message')
+                if failed_items else body.get('error')
+            )
+            print(f"   ⚠️  Blocage Wazuh refusé (agent {agent_id}) : {wazuh_error}")
+
+        return success
     except Exception as e:
         print(f"   ⚠️  Erreur blocage Wazuh : {e}")
         return False

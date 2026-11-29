@@ -209,3 +209,5 @@ code, .mono-i {
 /* diapos aérées : agrandit le contenu sans toucher au thème */
 .content-slide.sparse > *:not(.kicker):not(h1){zoom:1.2}
 .content-slide.sparse2 > *:not(.kicker):not(h1){zoom:1.35}
+
+.content-slide.sparse1 > *:not(.kicker):not(h1){zoom:1.1}
