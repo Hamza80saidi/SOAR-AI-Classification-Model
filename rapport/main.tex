@@ -1481,14 +1481,27 @@ Ce projet avait pour objectif de concevoir un système capable de trier automati
 Les contributions principales de ce travail sont au nombre de trois. D'abord, nous avons construit un pipeline complet qui relie Wazuh, Shuffle et un modèle d'intelligence artificielle, où chaque alerte détectée est automatiquement classée puis traitée selon sa criticité. Ensuite, nous avons créé un modèle de classification basé sur onze variables, dont des variables de comportement comme la fréquence des attaques et la réputation des adresses IP. Enfin, nous avons démontré une réponse automatique réelle, allant de la notification jusqu'au blocage effectif de l'adresse IP attaquante dans le pare-feu.
 
 Sur le plan quantitatif, le système a été validé sur un dataset natif de
-1\,999~alertes Wazuh décrites par onze features. Le modèle Random Forest
-obtient 99,60\,\% ($\pm$\,0,26) en validation croisée à cinq plis, et la
-classification s'effectue en 1\,256~ms en moyenne sur trente mesures~: la
-contrainte BNF1 fixée au chapitre~\ref{chap:besoins}, un temps de réponse
-inférieur à deux secondes, est donc respectée. Le pipeline complet, appels
-externes et exécution de la réponse compris, s'établit à 4,567~s. Les sept
-besoins fonctionnels définis au même chapitre ont tous été implémentés, le
-blocage effectif ayant été vérifié sur un agent Wazuh réel.
+1\,999~alertes Wazuh décrites par onze features, dont 400~réservées au jeu de
+test. Le modèle Random Forest obtient 99,60\,\% ($\pm$\,0,26) en validation
+croisée à cinq plis.
+
+Trois temps caractérisent le fonctionnement du système. La classification
+seule s'effectue en 1\,256~ms en moyenne, avec un écart-type de 56~ms sur
+trente mesures~: la contrainte BNF1 fixée au chapitre~\ref{chap:besoins}, un
+temps de réponse inférieur à deux secondes, est donc respectée. Le pipeline
+complet, appels externes et exécution de la réponse compris, s'établit à
+4\,567~ms en moyenne. Enfin, le temps de bout en bout observé depuis Shuffle
+atteint environ 64~secondes, délai imputable à l'ordonnanceur Orborus et non
+au modèle de classification.
+
+Trois scénarios de bout en bout ont été validés sur l'infrastructure de test~:
+une connexion SSH réussie, classée LOW et simplement journalisée~; une
+injection XSS, classée MEDIUM et notifiée à l'analyste~; et une attaque par
+force brute SSH, classée HIGH, notifiée puis suivie du blocage effectif de
+l'adresse attaquante. Les sept besoins fonctionnels définis au
+chapitre~\ref{chap:besoins} ont tous été implémentés, le blocage ayant été
+vérifié sur un agent Wazuh réel par l'apparition de la règle DROP dans
+iptables.
 
 Au-delà du cas de l'OCP, ce travail montre une idée qui peut s'appliquer à d'autres entreprises~: il est possible d'ajouter une couche d'intelligence entre la détection et la réponse pour rendre un centre de sécurité plus efficace. L'approche choisie, qui consiste à entraîner le modèle sur les alertes réelles du système plutôt que sur un dataset public, est une solution intéressante face au problème de compatibilité des données rencontré au début du projet.
 
