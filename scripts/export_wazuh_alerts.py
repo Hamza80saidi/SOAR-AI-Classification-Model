@@ -14,8 +14,10 @@ import subprocess
 import json
 import pandas as pd
 import os
-import random
+import ipaddress
+import requests
 from datetime import datetime
+from dotenv import load_dotenv
 
 # ── Configuration ─────────────────────────────────────────────────────────────
 CONTAINER_NAME = 'single-node-wazuh.manager-1'
@@ -23,6 +25,52 @@ ALERTS_PATH    = '/var/ossec/logs/alerts/alerts.json'
 OUTPUT_DIR     = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                                'data', 'simulated')
 os.makedirs(OUTPUT_DIR, exist_ok=True)
+ENV_PATH       = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
+                               'api', '.env')
+
+_abuse_cache  = {}     # ip -> score (un seul appel AbuseIPDB par IP)
+abuse_failures = set() # IP publiques dont le score n'a pas pu être obtenu
+
+
+def get_abuse_score(ip):
+    """
+    Score de réputation AbuseIPDB (0-100) d'une IP.
+    Retourne 0 pour une IP vide, invalide ou privée. En cas d'erreur ou de clé
+    absente, retourne 0, affiche un avertissement et note l'IP dans abuse_failures.
+    """
+    if not isinstance(ip, str) or not ip:
+        return 0
+    try:
+        if ipaddress.ip_address(ip).is_private:
+            return 0
+    except ValueError:
+        return 0
+
+    if ip in _abuse_cache:
+        return _abuse_cache[ip]
+
+    load_dotenv(ENV_PATH)
+    api_key = os.environ.get('ABUSEIPDB_KEY')
+    score = 0
+    if not api_key:
+        print(f"   ⚠️  ABUSEIPDB_KEY absente : score 0 pour {ip}")
+        abuse_failures.add(ip)
+    else:
+        try:
+            resp = requests.get(
+                'https://api.abuseipdb.com/api/v2/check',
+                headers={'Key': api_key, 'Accept': 'application/json'},
+                params={'ipAddress': ip, 'maxAgeInDays': 90},
+                timeout=5
+            )
+            resp.raise_for_status()
+            score = int(resp.json()['data']['abuseConfidenceScore'])
+        except Exception as e:
+            print(f"   ⚠️  Erreur AbuseIPDB pour {ip} : {e}")
+            abuse_failures.add(ip)
+
+    _abuse_cache[ip] = score
+    return score
 
 
 def export_alerts(max_lines=1000):
@@ -101,8 +149,8 @@ def add_temporal_features(df):
       - repeat_rule_10min    : nb d'alertes du même rule_id+src_ip dans les 600s précédentes
       - hour_of_day          : heure UTC (0-23) du timestamp
       - is_business_hours    : 1 si lundi-vendredi 8h-18h UTC, sinon 0
-      - ip_abuse_score       : 0 si src_ip privée ('10.', '192.168.', '172.'),
-                                sinon random.randint(60, 100) (IP publique)
+      - ip_abuse_score       : score AbuseIPDB réel (voir get_abuse_score),
+                                0 si src_ip vide, invalide ou privée
     """
     print("[2b/4] Calcul des features temporelles...")
 
@@ -153,12 +201,7 @@ def add_temporal_features(df):
             hour_of_day.append(0)
             is_biz_hours.append(0)
 
-        if valid_ip and (src_ip.startswith('10.') or src_ip.startswith('192.168.') or src_ip.startswith('172.')):
-            abuse_scores.append(0)
-        elif valid_ip:
-            abuse_scores.append(random.randint(60, 100))
-        else:
-            abuse_scores.append(0)
+        abuse_scores.append(get_abuse_score(src_ip))
 
     df['alert_frequency_5min'] = freq5min
     df['repeat_rule_10min']    = repeat10min
