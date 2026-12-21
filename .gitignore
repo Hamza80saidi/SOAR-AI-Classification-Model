@@ -17,3 +17,4 @@ rapport/*.synctex.gz
 .DS_Store
 Thumbs.db
 .vscode/
+logs/

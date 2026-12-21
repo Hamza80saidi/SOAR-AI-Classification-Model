@@ -72,8 +72,6 @@ soar-ai-project/
 ├── README.md ← description du modèle
 ├── .gitignore
 ├── data/
-│ ├── raw/ ← dataset CICIDS2017 (approche initiale)
-│ ├── processed/ ← dataset nettoyé
 │ └── simulated/ ← alertes Wazuh exportées (CSV)
 ├── scripts/
 │ ├── simulate_attacks.py ← génération de logs d'attaque
@@ -92,19 +90,14 @@ soar-ai-project/
 │ ├── .env.example
 │ └── logs/
 │ └── incidents.json ← alertes LOW journalisées
-└── rapport/
-├── main.tex ← rapport PFE LaTeX
-├── images/ ← captures et diagrammes
-└── presentation/ ← slides Slidev (soutenance)
 
 
 ### Rôle de chaque composant
 
-- **data/** — datasets : CICIDS2017 (abandonné) et alertes Wazuh natives
+- **data/** — alertes Wazuh natives (CSV) utilisées pour l'entraînement
 - **scripts/** — génération d'attaques et export du dataset depuis Wazuh
 - **model/** — entraînement et inférence du Random Forest
 - **api/** — API Flask, pont entre Shuffle et le modèle, gère la réponse
-- **rapport/** — document PFE et présentation de soutenance
 
 ## Environnement technique
 
@@ -127,12 +120,6 @@ soar-ai-project/
 - Blocage IP validé côté API, nécessite un agent Wazuh déployé en production
 - API en mode développement (Gunicorn requis en production)
 
-## Captures disponibles (dossier rapport/images/)
+## Historique
 
-- escalade_medium_high.png — démonstration de l'escalade comportementale
-- feature_importance_v2_final.png — importance des 11 features
-- telegram_high_blocked.png — notification Telegram HIGH enrichie
-- email_high_blocked.png — email HIGH avec statut de blocage
-- confusion_matrix_xgboost.png / confusion_matrix_random_forest.png
-- wazuh_dashboard.png — statistiques globales
-- docker_ps.png / api_predictions.png / workflow_shuffle.png
+L'état de la soutenance est conservé dans le tag v1-soutenance.

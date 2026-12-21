@@ -36,5 +36,7 @@ result = predict(wazuh_alert_json)
 # result = { "label": "HIGH", "score": 94, "action": "BLOCK_AND_ALERT" }
 ```
 
+L'état de la soutenance est conservé dans le tag v1-soutenance.
+
 ---
 *PFE Master D3SI — Université Sultan Moulay Slimane 2025-2026*

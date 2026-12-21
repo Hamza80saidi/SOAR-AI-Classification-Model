@@ -1,5 +1,0 @@
-<template>
-  <footer v-if="$nav.currentLayout !== 'cover'" class="deck-footer">
-    {{ $nav.currentPage }} / {{ $nav.total }}
-  </footer>
-</template>
