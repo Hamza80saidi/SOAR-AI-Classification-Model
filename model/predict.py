@@ -14,6 +14,7 @@ ip_abuse_score, d'un appel optionnel à l'API AbuseIPDB.
 """
 
 import joblib
+import ipaddress
 import numpy as np
 import os
 import requests
@@ -51,10 +52,13 @@ _ip_cache_lock = threading.Lock()
 
 # ── Helpers ───────────────────────────────────────────────────────────────────
 def _is_private(ip: str) -> int:
-    """1 si IP RFC1918 (10.x, 192.168.x, 172.x), sinon 0. Identique à train.py."""
+    """1 si IP privée (10/8, 172.16/12, 192.168/16), sinon 0. Identique à train.py."""
     if not isinstance(ip, str) or not ip:
         return 0
-    return 1 if (ip.startswith('10.') or ip.startswith('192.168.') or ip.startswith('172.')) else 0
+    try:
+        return 1 if ipaddress.ip_address(ip).is_private else 0
+    except ValueError:
+        return 0
 
 
 def _encode_rule_id(rule_id) -> int:

@@ -9,7 +9,7 @@ Label    : basé sur rule_level
   - level 3-6   → LOW
   - level < 3   → BENIGN
 """
-
+import ipaddress
 import os, glob
 import pandas as pd
 import numpy as np
@@ -69,8 +69,12 @@ df['has_mitre'] = df['mitre_tactic'].fillna('').apply(lambda x: 1 if x else 0)
 
 # src_ip : privée ou publique
 def is_private(ip):
-    if not isinstance(ip, str) or not ip: return 0
-    return 1 if (ip.startswith('10.') or ip.startswith('192.168.') or ip.startswith('172.')) else 0
+    if not isinstance(ip, str) or not ip:
+        return 0
+    try:
+        return 1 if ipaddress.ip_address(ip).is_private else 0
+    except ValueError:
+        return 0
 
 df['src_ip_private'] = df['src_ip'].apply(is_private)
 
