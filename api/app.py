@@ -239,24 +239,6 @@ def predict_endpoint():
 
     print(f"   → Prédiction : {label} (score={result.get('score')})")
 
-    # Déclenchement de la réponse automatisée correspondante (best-effort)
-    response_executed = None
-    try:
-        resp = requests.post(
-            f"http://localhost:5000/respond/{label.lower()}",
-            json=result,
-            timeout=15
-        )
-        try:
-            response_executed = resp.json()
-        except Exception:
-            response_executed = {'status_code': resp.status_code}
-    except Exception as e:
-        print(f"   ⚠️  Erreur /respond/{label.lower()} : {e}")
-        response_executed = {'error': str(e)}
-
-    result['response_executed'] = response_executed
-
     return jsonify(result), 200
 
 
