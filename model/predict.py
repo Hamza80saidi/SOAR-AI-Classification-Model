@@ -27,6 +27,10 @@ SAVED_DIR = os.path.join(BASE_DIR, 'model', 'saved')
 
 print("[predict] Chargement du modèle...")
 model          = joblib.load(os.path.join(SAVED_DIR, 'model_wazuh_v2.pkl'))
+# Le modèle est sauvegardé avec n_jobs=-1 (utile à l'entraînement) : pour prédire
+# une seule alerte, répartir les 200 arbres sur tous les cœurs coûte bien plus
+# cher que le calcul lui-même.
+model.n_jobs   = 1
 le_label       = joblib.load(os.path.join(SAVED_DIR, 'label_encoder_v2.pkl'))
 le_rule        = joblib.load(os.path.join(SAVED_DIR, 'rule_id_encoder_v2.pkl'))
 FEATURE_NAMES  = joblib.load(os.path.join(SAVED_DIR, 'feature_names_v2.pkl'))
