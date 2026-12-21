@@ -18,7 +18,7 @@ import random
 from datetime import datetime
 
 # ── Configuration ─────────────────────────────────────────────────────────────
-CONTAINER_NAME = 'single-node_wazuh.manager_1'
+CONTAINER_NAME = 'single-node-wazuh.manager-1'
 ALERTS_PATH    = '/var/ossec/logs/alerts/alerts.json'
 OUTPUT_DIR     = os.path.join(os.path.dirname(os.path.dirname(os.path.abspath(__file__))),
                                'data', 'simulated')
