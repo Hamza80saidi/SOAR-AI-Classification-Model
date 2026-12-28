@@ -66,6 +66,12 @@ def purge_expired(now):
             del _incidents[k]
 
 
+def list_open():
+    # Copies des incidents présents dans le store
+    with _lock:
+        return [_copie(inc) for inc in _incidents.values()]
+
+
 def reset():
     # Vide le store (tests)
     with _lock:

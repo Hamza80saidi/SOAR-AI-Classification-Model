@@ -15,7 +15,7 @@ Explication du rôle de cette API :
 """
 
 from flask import Flask, request, jsonify
-from datetime import datetime
+from datetime import datetime, timezone
 from email.mime.text import MIMEText
 import sys
 import os
@@ -30,7 +30,9 @@ load_dotenv(Path(__file__).parent / '.env')
 
 # Ajouter le dossier parent au path pour importer predict.py
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
-from model.predict import predict
+from model.predict import predict, _parse_timestamp
+from api.incidents import (correlate, incident_key, list_open, purge_expired,
+                           should_notify)
 
 # Le blocage IP via l'API Wazuh utilise verify=False (certificat auto-signé) :
 # on coupe l'avertissement associé pour ne pas polluer les logs.
@@ -179,6 +181,15 @@ stats = {
 }
 
 
+def _incident_json(incident: dict) -> dict:
+    """Copie de l'incident avec les dates en isoformat (sérialisable en JSON)."""
+    return {
+        **incident,
+        'first_seen': incident['first_seen'].isoformat(),
+        'last_seen' : incident['last_seen'].isoformat(),
+    }
+
+
 @app.route('/health', methods=['GET'])
 def health():
     """
@@ -237,9 +248,32 @@ def predict_endpoint():
     else:
         stats['errors'] += 1
 
-    print(f"   → Prédiction : {label} (score={result.get('score')})")
+    # Corrélation en incidents, à l'heure de l'alerte (à défaut : maintenant)
+    ts = _parse_timestamp(alert.get('timestamp')) or datetime.now(timezone.utc)
+    event, incident_id = None, '-'
+    if label == 'UNKNOWN':
+        result['notify'] = False
+    else:
+        key = incident_key(result['srcip'], result['agent'], result['rule_id'])
+        incident, event = correlate(key, ts, label, result['rule_id'])
+        incident_id = incident['id'][:8]
+        data = _incident_json(incident)
+        del data['key']
+        result['incident']       = data
+        result['incident_event'] = event
+        result['notify']         = should_notify(incident, event)
+    purge_expired(ts)
+
+    print(f"   → Prédiction : {label} (score={result.get('score')}) | "
+          f"event={event or '-'} | incident={incident_id} | notify={result['notify']}")
 
     return jsonify(result), 200
+
+
+@app.route('/incidents', methods=['GET'])
+def get_incidents():
+    """Liste des incidents ouverts."""
+    return jsonify([_incident_json(i) for i in list_open()]), 200
 
 
 @app.route('/respond/high', methods=['POST'])
